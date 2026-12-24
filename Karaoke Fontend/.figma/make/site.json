@@ -1,0 +1,10 @@
+{
+  "description": "An AI karaoke studio for singers to explore music, manage a song library, customize audio, and follow synced lyrics in an immersive player.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

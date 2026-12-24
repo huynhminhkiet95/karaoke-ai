@@ -1,0 +1,6 @@
+bin
+obj
+App_Data
+**/bin
+**/obj
+**/App_Data

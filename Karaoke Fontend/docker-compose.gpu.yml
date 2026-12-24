@@ -1,0 +1,5 @@
+services:
+  ai-worker:
+    gpus: all
+    environment:
+      AI_DEVICE: auto

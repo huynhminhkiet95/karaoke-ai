@@ -1,0 +1,76 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${SQLSERVER_SA_PASSWORD:?Set SQLSERVER_SA_PASSWORD in .env}
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:7163
+      ConnectionStrings__Karaoke: Server=sqlserver,1433;Database=Karaoke;User Id=sa;Password=${SQLSERVER_SA_PASSWORD:?Set SQLSERVER_SA_PASSWORD in .env};Encrypt=True;TrustServerCertificate=True
+      Storage__RootDirectory: /app/data/files
+      AIWorker__BaseUrl: http://ai-worker:8000/
+      Frontend__Origins__0: http://localhost:3000
+      Frontend__Origins__1: http://localhost:7163
+    ports:
+      - "${API_PORT:-7163}:7163"
+    volumes:
+      - karaoke-data:/app/data
+    depends_on:
+      ai-worker:
+        condition: service_started
+      sqlserver:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ai-worker:
+    build:
+      context: ../ai-worker
+      dockerfile: Dockerfile
+    environment:
+      WORKER_DATA_DIR: /data
+      TORCH_HOME: /models/torch
+      HF_HOME: /models/huggingface
+      AI_DEVICE: auto
+      CUDA_MIN_FREE_BYTES: 2147483648
+      DEMUCS_MODEL: htdemucs
+      WHISPER_MODEL: base
+    expose:
+      - "8000"
+    volumes:
+      - worker-data:/data
+      - model-cache:/models
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  karaoke-data:
+  sqlserver-data:
+  worker-data:
+  model-cache:
