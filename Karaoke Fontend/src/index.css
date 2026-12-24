@@ -1,0 +1,51 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', sans-serif;
+  --font-display: 'Space Grotesk', sans-serif;
+  --color-space: #070914;
+  --color-glass: #0c1020;
+  --color-edge: #20283e;
+  --color-mute: #9ca9c3;
+  --color-laser: #00e5ff;
+  --color-violetbeam: #a890ff;
+}
+
+@keyframes pulse-bar {
+  0%, 100% { transform: scaleY(.42); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes drift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body { background: #070914; color: #edf2ff; }
+  button:not(:disabled), select { cursor: pointer; }
+  input[type='range'] { accent-color: #00e5ff; }
+  ::selection { background: #00e5ff; color: #070914; }
+
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
