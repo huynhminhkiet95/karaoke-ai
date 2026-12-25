@@ -204,10 +204,23 @@ public sealed class ProcessingJobService(
                 .Select(word => new LyricWordDto(word.Text.Trim(), word.StartTime, word.EndTime))
                 .ToArray();
 
+            var originalText = string.IsNullOrWhiteSpace(lyric.OriginalText) ? lyric.Text : lyric.OriginalText;
+            var correctedText = string.IsNullOrWhiteSpace(lyric.CorrectedText) ? lyric.Text : lyric.CorrectedText;
             replacementLyrics.Add(new Lyric
             {
                 SongId = song.Id,
                 Text = lyric.Text.Trim()[..Math.Min(lyric.Text.Trim().Length, 2000)],
+                OriginalText = originalText.Trim()[..Math.Min(originalText.Trim().Length, 2000)],
+                CorrectedText = correctedText.Trim()[..Math.Min(correctedText.Trim().Length, 2000)],
+                ConfidenceScore = lyric.ConfidenceScore is { } score && double.IsFinite(score) && score is >= 0 and <= 1
+                    ? score
+                    : null,
+                AlternativeSuggestions = DtoMappings.SerializeSuggestions(
+                    lyric.AlternativeSuggestions.Where(item => !string.IsNullOrWhiteSpace(item)).Take(10).ToArray()),
+                NeedsReview = lyric.NeedsReview,
+                CorrectionReason = string.IsNullOrWhiteSpace(lyric.CorrectionReason)
+                    ? null
+                    : lyric.CorrectionReason.Trim()[..Math.Min(lyric.CorrectionReason.Trim().Length, 1000)],
                 StartTime = lyric.StartTime,
                 EndTime = lyric.EndTime,
                 WordTimings = DtoMappings.SerializeWords(words),

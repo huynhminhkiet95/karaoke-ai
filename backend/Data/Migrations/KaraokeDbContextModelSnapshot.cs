@@ -59,11 +59,35 @@ namespace Karaoke.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AlternativeSuggestions")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<double?>("ConfidenceScore")
+                        .HasColumnType("float");
+
+                    b.Property<string>("CorrectedText")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("CorrectionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<long>("CreatedAt")
                         .HasColumnType("bigint");
 
                     b.Property<double>("EndTime")
                         .HasColumnType("float");
+
+                    b.Property<bool>("NeedsAlignment")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("NeedsReview")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("OriginalText")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.Property<int>("Sequence")
                         .HasColumnType("int");
@@ -88,6 +112,166 @@ namespace Karaoke.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Lyrics");
+                });
+
+            modelBuilder.Entity("Karaoke.Api.Data.LyricsCorrectionItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<double?>("ConfidenceScore")
+                        .HasColumnType("float");
+
+                    b.Property<int>("EndPosition")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ErrorType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("OriginalText")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("OriginalTokenCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ReferenceText")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("StartPosition")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StartToken")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("SuggestedText")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId", "Sequence")
+                        .IsUnique();
+
+                    b.HasIndex("SessionId", "Status");
+
+                    b.ToTable("LyricsCorrectionItems");
+                });
+
+            modelBuilder.Entity("Karaoke.Api.Data.LyricsCorrectionSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long?>("CompletedAt")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OriginalLyricsHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("ReferenceLyricsId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SongId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReferenceLyricsId");
+
+                    b.HasIndex("SongId", "CreatedAt");
+
+                    b.ToTable("LyricsCorrectionSessions");
+                });
+
+            modelBuilder.Entity("Karaoke.Api.Data.LyricsVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("IsVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("SongId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("VersionType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SongId", "VersionNumber")
+                        .IsUnique();
+
+                    b.ToTable("LyricsVersions");
+                });
+
+            modelBuilder.Entity("Karaoke.Api.Data.PlaybackQueueItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("AddedAt")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("SongId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SongId");
+
+                    b.HasIndex("SortOrder");
+
+                    b.ToTable("PlaybackQueueItems");
                 });
 
             modelBuilder.Entity("Karaoke.Api.Data.Playlist", b =>
@@ -211,6 +395,34 @@ namespace Karaoke.Api.Data.Migrations
                     b.ToTable("RecentPlay");
                 });
 
+            modelBuilder.Entity("Karaoke.Api.Data.ReferenceLyrics", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(100000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<long>("CreatedAt")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("SongId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SourceName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SongId", "CreatedAt");
+
+                    b.ToTable("ReferenceLyrics");
+                });
+
             modelBuilder.Entity("Karaoke.Api.Data.Song", b =>
                 {
                     b.Property<Guid>("Id")
@@ -230,6 +442,9 @@ namespace Karaoke.Api.Data.Migrations
 
                     b.Property<bool>("IsFavorite")
                         .HasColumnType("bit");
+
+                    b.Property<int>("PlayCount")
+                        .HasColumnType("int");
 
                     b.Property<string>("SourceType")
                         .IsRequired()
@@ -260,6 +475,8 @@ namespace Karaoke.Api.Data.Migrations
 
                     b.HasIndex("IsFavorite");
 
+                    b.HasIndex("PlayCount");
+
                     b.HasIndex("Status", "UpdatedAt");
 
                     b.ToTable("Songs");
@@ -280,6 +497,58 @@ namespace Karaoke.Api.Data.Migrations
                 {
                     b.HasOne("Karaoke.Api.Data.Song", "Song")
                         .WithMany("Lyrics")
+                        .HasForeignKey("SongId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Song");
+                });
+
+            modelBuilder.Entity("Karaoke.Api.Data.LyricsCorrectionItem", b =>
+                {
+                    b.HasOne("Karaoke.Api.Data.LyricsCorrectionSession", "Session")
+                        .WithMany("Items")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Session");
+                });
+
+            modelBuilder.Entity("Karaoke.Api.Data.LyricsCorrectionSession", b =>
+                {
+                    b.HasOne("Karaoke.Api.Data.ReferenceLyrics", "ReferenceLyrics")
+                        .WithMany("Sessions")
+                        .HasForeignKey("ReferenceLyricsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Karaoke.Api.Data.Song", "Song")
+                        .WithMany("LyricsCorrectionSessions")
+                        .HasForeignKey("SongId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("ReferenceLyrics");
+
+                    b.Navigation("Song");
+                });
+
+            modelBuilder.Entity("Karaoke.Api.Data.LyricsVersion", b =>
+                {
+                    b.HasOne("Karaoke.Api.Data.Song", "Song")
+                        .WithMany("LyricsVersions")
+                        .HasForeignKey("SongId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Song");
+                });
+
+            modelBuilder.Entity("Karaoke.Api.Data.PlaybackQueueItem", b =>
+                {
+                    b.HasOne("Karaoke.Api.Data.Song", "Song")
+                        .WithMany("PlaybackQueueItems")
                         .HasForeignKey("SongId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -328,9 +597,30 @@ namespace Karaoke.Api.Data.Migrations
                     b.Navigation("Song");
                 });
 
+            modelBuilder.Entity("Karaoke.Api.Data.ReferenceLyrics", b =>
+                {
+                    b.HasOne("Karaoke.Api.Data.Song", "Song")
+                        .WithMany("ReferenceLyrics")
+                        .HasForeignKey("SongId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Song");
+                });
+
+            modelBuilder.Entity("Karaoke.Api.Data.LyricsCorrectionSession", b =>
+                {
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("Karaoke.Api.Data.Playlist", b =>
                 {
                     b.Navigation("Songs");
+                });
+
+            modelBuilder.Entity("Karaoke.Api.Data.ReferenceLyrics", b =>
+                {
+                    b.Navigation("Sessions");
                 });
 
             modelBuilder.Entity("Karaoke.Api.Data.Song", b =>
@@ -339,11 +629,19 @@ namespace Karaoke.Api.Data.Migrations
 
                     b.Navigation("Lyrics");
 
+                    b.Navigation("LyricsCorrectionSessions");
+
+                    b.Navigation("LyricsVersions");
+
+                    b.Navigation("PlaybackQueueItems");
+
                     b.Navigation("PlaylistSongs");
 
                     b.Navigation("ProcessingJobs");
 
                     b.Navigation("RecentPlay");
+
+                    b.Navigation("ReferenceLyrics");
                 });
 #pragma warning restore 612, 618
         }

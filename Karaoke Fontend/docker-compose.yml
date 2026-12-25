@@ -27,6 +27,9 @@ services:
       ConnectionStrings__Karaoke: Server=sqlserver,1433;Database=Karaoke;User Id=sa;Password=${SQLSERVER_SA_PASSWORD:?Set SQLSERVER_SA_PASSWORD in .env};Encrypt=True;TrustServerCertificate=True
       Storage__RootDirectory: /app/data/files
       AIWorker__BaseUrl: http://ai-worker:8000/
+      LyricsCorrection__BaseUrl: ${LYRICS_AI_BASE_URL:-http://host.docker.internal:11434/}
+      LyricsCorrection__Model: ${LYRICS_AI_MODEL:-qwen3:4b}
+      YouTube__ApiKey: ${YOUTUBE_API_KEY:-}
       Frontend__Origins__0: http://localhost:3000
       Frontend__Origins__1: http://localhost:7163
     ports:
@@ -51,7 +54,9 @@ services:
       AI_DEVICE: auto
       CUDA_MIN_FREE_BYTES: 2147483648
       DEMUCS_MODEL: htdemucs
-      WHISPER_MODEL: base
+      TRANSCRIPTION_BACKEND: transformers
+      VIETNAMESE_WHISPER_MODEL: kelvinbksoh/whisper-medium-vietnamese-lyrics-transcription
+      TRANSCRIPTION_COMPARE_MODEL: ${TRANSCRIPTION_COMPARE_MODEL:-}
     expose:
       - "8000"
     volumes:

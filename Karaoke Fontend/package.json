@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "format": "oxfmt"
+    "format": "oxfmt",
+    "test:queue": "node --experimental-strip-types --experimental-transform-types --test src/studio/queueOrdering.test.mts src/services/api/playbackQueueService.test.mts",
+    "test:lyrics": "node --experimental-strip-types --experimental-transform-types --test src/services/api/lyricsService.test.mts",
+    "test:youtube": "node --experimental-strip-types --experimental-transform-types --test src/services/api/youtubeService.test.mts"
   },
   "dependencies": {
     "lucide-react": "^1.95.0",

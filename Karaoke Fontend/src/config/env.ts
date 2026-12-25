@@ -1,4 +1,4 @@
-const configuredApiUrl = import.meta.env.VITE_API_BASE_URL?.trim()
+const configuredApiUrl = import.meta.env?.VITE_API_BASE_URL?.trim()
 
 export const apiBaseUrl = configuredApiUrl ? configuredApiUrl.replace(/\/+$/, '') : ''
 

@@ -59,8 +59,18 @@ builder.Services.AddHttpClient("youtube", client =>
     client.Timeout = TimeSpan.FromSeconds(10);
     client.DefaultRequestHeaders.UserAgent.ParseAdd("AI-Karaoke-Studio/1.0");
 });
+builder.Logging.AddFilter("System.Net.Http.HttpClient.youtube-search", LogLevel.None);
+builder.Services.AddHttpClient("youtube-search", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("AI-Karaoke-Studio/1.0");
+});
 builder.Services.AddSingleton<YouTubeMetadataService>();
+builder.Services.AddSingleton<YouTubeSearchService>();
+builder.Services.AddScoped<LyricsCorrectionService>();
+builder.Services.AddHttpClient<LyricsCorrectionAnalyzer>();
 builder.Services.AddSingleton<ProcessingJobService>();
+builder.Services.AddScoped<PlaybackQueueService>();
 builder.Services.AddHostedService(serviceProvider => serviceProvider.GetRequiredService<ProcessingJobService>());
 
 var app = builder.Build();
@@ -90,7 +100,9 @@ app.MapGet("/api/health", async (KaraokeDbContext db, CancellationToken cancella
 
 var api = app.MapGroup("/api");
 api.MapSongEndpoints();
+api.MapLyricsEndpoints();
 api.MapPlaylistEndpoints();
+api.MapPlaybackQueueEndpoints();
 api.MapJobEndpoints();
 api.MapYouTubeEndpoints();
 

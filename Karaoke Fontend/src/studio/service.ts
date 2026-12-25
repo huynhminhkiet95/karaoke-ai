@@ -12,8 +12,10 @@ export type Song = {
   status: SongStatus
   sourceType: 'Upload' | 'YouTube'
   isFavorite: boolean
+  playCount: number
   sourceUrl?: string
   thumbnailUrl?: string
+  addedAt?: string
   tracks: AudioTrack[]
   videoId?: string
 }
@@ -21,7 +23,21 @@ export type Playlist = { id: string; title: string; description: string; art: nu
 export type JobStatus = 'Queued' | 'Processing' | 'Completed' | 'Failed' | 'Cancelled'
 export type Job = { id: string; songId: string; progress: number; currentStep: string; status: JobStatus; errorMessage?: string }
 export type LyricWord = { text: string; startTime: number; endTime: number }
-export type Lyric = { id: string; text: string; startTime: number; endTime: number; sequence: number; words: LyricWord[] }
+export type Lyric = {
+  id: string
+  text: string
+  originalText: string
+  correctedText: string
+  confidenceScore: number | null
+  alternativeSuggestions: string[]
+  needsReview: boolean
+  correctionReason: string | null
+  needsAlignment: boolean
+  startTime: number
+  endTime: number
+  sequence: number
+  words: LyricWord[]
+}
 export type MixKey = 'vocal' | 'instrumental' | 'pitch' | 'tempo' | 'echo' | 'reverb'
 export type Mix = Record<MixKey, number>
 
@@ -97,16 +113,20 @@ export class AudioMixer {
     position: number,
     instrumentalElement: HTMLAudioElement | null,
     vocalElement: HTMLAudioElement | null,
+    isCurrent: () => boolean = () => true,
   ) {
+    if (song.sourceType === 'YouTube')
+      throw new Error('YouTube entries are available as embedded video previews only.')
     const instrumental = song.tracks.find(track => track.trackType === 'Instrumental')
       ?? song.tracks.find(track => track.trackType === 'Original')
+      ?? song.tracks.find(track => track.trackType === 'Vocal')
     if (!instrumental || !instrumentalElement || !vocalElement)
       throw new Error('This song has no playable uploaded or processed audio track.')
 
     this.instrumentalElement = instrumentalElement
     this.vocalElement = vocalElement
     this.loadTrack(instrumentalElement, instrumental.id, instrumental.streamUrl)
-    const vocal = song.tracks.find(track => track.trackType === 'Vocal')
+    const vocal = song.tracks.find(track => track.trackType === 'Vocal' && track.id !== instrumental.id)
     if (vocal)
       this.loadTrack(vocalElement, vocal.id, vocal.streamUrl)
     else {
@@ -118,6 +138,8 @@ export class AudioMixer {
 
     this.connectGraph()
     await this.context!.resume()
+    if (!isCurrent())
+      return
     this.configure(mix, volume)
     this.seek(position)
     const playback = [instrumentalElement.play()]
@@ -162,6 +184,28 @@ export class AudioMixer {
     this.vocalElement?.pause()
   }
 
+  dispose() {
+    this.silence()
+    for (const element of [this.instrumentalElement, this.vocalElement]) {
+      if (!element)
+        continue
+      element.removeAttribute('src')
+      delete element.dataset.trackId
+      element.load()
+    }
+    this.context?.close().catch(() => {})
+    this.context = undefined
+    this.master = undefined
+    this.analyser = undefined
+    this.instrumentalGain = undefined
+    this.vocalGain = undefined
+    this.echoGain = undefined
+    this.reverbGain = undefined
+    this.instrumentalElement = undefined
+    this.vocalElement = undefined
+    this.connected = false
+  }
+
   spectrum(values: Uint8Array<ArrayBuffer>) {
     this.analyser?.getByteFrequencyData(values)
   }
@@ -179,8 +223,9 @@ export class AudioMixer {
   private connectGraph() {
     if (!this.instrumentalElement || !this.vocalElement)
       return
-    if (this.connected)
+    if (this.connected && this.context?.state !== 'closed')
       return
+    this.connected = false
 
     const context = this.context = new AudioContext()
     this.master = context.createGain()

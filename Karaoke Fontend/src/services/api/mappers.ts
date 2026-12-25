@@ -27,8 +27,10 @@ export function mapSong(song: ApiSong): Song {
     status,
     sourceType: song.sourceType,
     isFavorite: song.isFavorite,
+    playCount: song.playCount,
     sourceUrl: song.sourceUrl ?? undefined,
     thumbnailUrl: song.thumbnailUrl ?? undefined,
+    addedAt: song.createdAt,
     tracks: song.tracks,
     videoId,
   }

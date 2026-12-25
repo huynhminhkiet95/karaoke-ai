@@ -23,6 +23,8 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends libsndfile1 && \
     rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements-vietnamese.txt .
+RUN pip install --no-cache-dir -r requirements-vietnamese.txt
 COPY app ./app
 RUN mkdir -p /data /models && useradd --create-home --uid 10001 worker && \
     chown -R worker:worker /app /data /models

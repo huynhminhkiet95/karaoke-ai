@@ -1,4 +1,4 @@
-import { apiUrl } from '../../config/env'
+import { apiUrl } from '../../config/env.ts'
 
 export class ApiRequestError extends Error {
   constructor(message: string, readonly status: number) {

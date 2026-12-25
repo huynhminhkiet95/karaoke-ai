@@ -64,6 +64,7 @@ public static class SongEndpoints
         {
             "title" => query.OrderBy(song => song.Title),
             "duration" => query.OrderByDescending(song => song.Duration),
+            "popular" => query.OrderByDescending(song => song.PlayCount).ThenByDescending(song => song.CreatedAt),
             _ => query.OrderByDescending(song => song.CreatedAt)
         };
 
@@ -275,6 +276,7 @@ public static class SongEndpoints
         var song = await db.Songs.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (song is null)
             throw new ApiException(StatusCodes.Status404NotFound, "song_not_found", "The requested song was not found.");
+        song.PlayCount++;
         var recent = await db.Set<RecentPlay>().SingleOrDefaultAsync(play => play.SongId == id, cancellationToken);
         if (recent is null)
             db.Add(new RecentPlay { SongId = id, PlayedAt = DateTimeOffset.UtcNow });
@@ -344,6 +346,12 @@ public static class SongEndpoints
         var ordered = input.Lyrics.OrderBy(lyric => lyric.Sequence).ToArray();
         if (ordered.Any(lyric =>
                 string.IsNullOrWhiteSpace(lyric.Text) || lyric.Text.Length > 2000 ||
+                lyric.OriginalText is { Length: > 2000 } ||
+                lyric.CorrectedText is { Length: > 2000 } ||
+                lyric.ConfidenceScore is { } confidence && (!double.IsFinite(confidence) || confidence is < 0 or > 1) ||
+                lyric.AlternativeSuggestions is { Count: > 10 } ||
+                lyric.AlternativeSuggestions?.Any(suggestion => string.IsNullOrWhiteSpace(suggestion) || suggestion.Length > 2000) == true ||
+                lyric.CorrectionReason is { Length: > 1000 } ||
                 !double.IsFinite(lyric.StartTime) || !double.IsFinite(lyric.EndTime) ||
                 lyric.StartTime < 0 || lyric.EndTime <= lyric.StartTime ||
                 lyric.Words is { Count: > 2000 } ||
@@ -362,6 +370,13 @@ public static class SongEndpoints
         {
             SongId = song.Id,
             Text = lyric.Text.Trim(),
+            OriginalText = TrimTo(lyric.OriginalText, 2000),
+            CorrectedText = TrimTo(lyric.CorrectedText, 2000),
+            ConfidenceScore = lyric.ConfidenceScore,
+            AlternativeSuggestions = DtoMappings.SerializeSuggestions(lyric.AlternativeSuggestions),
+            NeedsReview = lyric.NeedsReview,
+            NeedsAlignment = lyric.NeedsAlignment,
+            CorrectionReason = TrimTo(lyric.CorrectionReason, 1000),
             StartTime = lyric.StartTime,
             EndTime = lyric.EndTime,
             WordTimings = DtoMappings.SerializeWords(lyric.Words),

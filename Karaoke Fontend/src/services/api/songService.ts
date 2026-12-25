@@ -2,11 +2,13 @@ import { apiClient } from './apiClient'
 import type { ApiPage, ApiSong, ApiTrack } from '../../types/api'
 
 export const songService = {
-  list(search = '', offset = 0, limit = 100) {
+  list(search = '', offset = 0, limit = 100, sort?: 'popular' | 'title' | 'duration', signal?: AbortSignal) {
     const query = new URLSearchParams({ offset: String(offset), limit: String(limit) })
     if (search.trim())
       query.set('search', search.trim())
-    return apiClient.get<ApiPage<ApiSong>>(`/api/songs?${query}`)
+    if (sort)
+      query.set('sort', sort)
+    return apiClient.get<ApiPage<ApiSong>>(`/api/songs?${query}`, signal)
   },
   recent(limit = 20) {
     return apiClient.get<ApiSong[]>(`/api/songs/recent?limit=${limit}`)
